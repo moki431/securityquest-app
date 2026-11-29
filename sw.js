@@ -1,0 +1,39 @@
+const release = {"version":"ecc0eeb5a886ac8b","files":["app.webmanifest","assets/index-CkBOidC9.css","assets/index-DM1v4r7p.js","characters/student/confused.png","characters/student/normal.png","characters/student/question.png","characters/student/surprised.png","characters/student/understood.png","characters/teacher/explain.png","characters/teacher/normal.png","characters/teacher/smile.png","characters/teacher/surprised.png","characters/teacher/thinking.png","content/catalog.json","content/oauth-basics.json","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","index.html"]};
+const scope = new URL(self.registration.scope)
+const cachePrefix = 'securityquest-pwa:' + scope.pathname + ':'
+const cacheName = cachePrefix + release.version
+const local = (path) => new URL(path, scope).href
+const assets = new Set(release.files.map(local))
+const index = local('index.html')
+
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName)
+    await cache.addAll([...assets].map((url) => new Request(url, {
+      mode: 'same-origin', cache: 'reload', redirect: 'error',
+    })))
+  })())
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const names = await caches.keys()
+    await Promise.all(names.filter((name) => name.startsWith(cachePrefix) && name !== cacheName)
+      .map((name) => caches.delete(name)))
+    await self.clients.claim()
+  })())
+})
+
+self.addEventListener('fetch', (event) => {
+  const { method, url, mode } = event.request
+  if (method !== 'GET') return
+  const requestUrl = new URL(url)
+  const appPage = mode === 'navigate' && requestUrl.origin === scope.origin &&
+    (requestUrl.pathname === scope.pathname || requestUrl.pathname === new URL(index).pathname)
+  const target = appPage ? index : url
+  if (!assets.has(target)) return
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName)
+    return (await cache.match(target)) ?? fetch(event.request)
+  })())
+})

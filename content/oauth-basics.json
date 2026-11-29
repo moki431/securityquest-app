@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "id": "oauth-basics",
+  "contentVersion": 1,
+  "title": "OAuth 2.0 基礎コース",
+  "knowledge": [
+    { "id": "authentication", "title": "認証" },
+    { "id": "authorization", "title": "認可" },
+    { "id": "owner", "title": "リソース所有者" },
+    { "id": "client", "title": "クライアント" },
+    { "id": "issuer", "title": "認可サーバー" },
+    { "id": "resource", "title": "リソースサーバー" }
+  ],
+  "diagrams": [
+    {
+      "id": "login-flow",
+      "type": "sequence",
+      "description": "美咲さんがパスキーで本人確認を行い、写真サービスがログイン結果を通知します。",
+      "participants": [
+        { "id": "misaki", "label": "美咲さん", "icon": "person" },
+        { "id": "photos", "label": "写真サービス", "icon": "server" }
+      ],
+      "events": [
+        { "id": "login", "from": "misaki", "to": "photos", "label": "パスキーを使って本人であることを示す" },
+        { "id": "verified", "from": "photos", "to": "misaki", "label": "本人確認が済み、ログインできる" }
+      ]
+    },
+    {
+      "id": "consent-flow",
+      "type": "sequence",
+      "description": "写真の持ち主が許可し、認可サーバーがアプリにアクセストークンを渡します。細かい通信は省略しています。",
+      "participants": [
+        { "id": "misaki", "label": "美咲さん", "icon": "person" },
+        { "id": "print", "label": "印刷アプリ", "icon": "app" },
+        { "id": "issuer", "label": "許可を扱うサーバー", "icon": "server" }
+      ],
+      "events": [
+        { "id": "request", "from": "print", "to": "issuer", "label": "写真の読み取り許可を求める" },
+        { "id": "consent", "from": "misaki", "to": "issuer", "label": "写真の読み取りを許可する" },
+        { "id": "issue", "from": "issuer", "to": "print", "label": "読み取り用のアクセストークンを発行する" }
+      ]
+    },
+    {
+      "id": "photo-flow",
+      "type": "sequence",
+      "description": "印刷アプリは発行されたトークンを提示し、写真サービスが有効性と許可範囲を確認して写真を返します。",
+      "participants": [
+        { "id": "print", "label": "印刷アプリ", "icon": "app" },
+        { "id": "issuer", "label": "認可サーバー", "icon": "server" },
+        { "id": "photos", "label": "写真API", "icon": "server" }
+      ],
+      "events": [
+        { "id": "issue", "from": "issuer", "to": "print", "label": "読み取り用のトークンを発行する" },
+        { "id": "present", "from": "print", "to": "photos", "label": "トークンを添えて写真を要求する" },
+        { "id": "return", "from": "photos", "to": "print", "label": "トークンと許可範囲を確認し、写真を返す" }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "identity", "type": "choice", "knowledgeId": "authentication",
+      "prompt": "パスキーでアカウントの本人であることを確かめました。これは何ですか？",
+      "choices": [
+        { "id": "identity", "text": "認証" }, { "id": "permission", "text": "認可" },
+        { "id": "encryption", "text": "暗号化" }, { "id": "logging", "text": "操作の記録" }
+      ],
+      "correctChoiceId": "identity",
+      "explanation": "確認したのは「誰がアクセスするか」です。どの操作を許可するかは次に扱う認可です。"
+    },
+    {
+      "id": "permission", "type": "fill", "knowledgeId": "authorization",
+      "prompt": "利用者の権限を調べ、写真の閲覧を許す判断は{{term}}です。",
+      "blanks": [{ "id": "term", "acceptedAnswers": ["認可", "authorization", "Authorization"] }],
+      "explanation": "認可は「何をしてよいか」を決めます。閲覧と削除に異なる権限を設定できます。"
+    },
+    {
+      "id": "edit-denied", "type": "choice", "knowledgeId": "authorization", "relatedKnowledgeIds": ["authentication"],
+      "prompt": "ログインは成功しましたが、閲覧権限しかなく写真の削除を拒否されました。何が起きましたか？",
+      "choices": [
+        { "id": "both-denied", "text": "本人確認と写真の削除が両方とも失敗した" },
+        { "id": "login-denied", "text": "本人確認に失敗したため削除も拒否された" },
+        { "id": "both-accepted", "text": "本人確認に成功したため削除も許可された" },
+        { "id": "edit-denied", "text": "認証には成功し、削除は認可されなかった" }
+      ],
+      "correctChoiceId": "edit-denied", "explanation": "認証と認可は別の判断です。認証済みでも、削除には削除権限が必要です。"
+    },
+    {
+      "id": "purpose", "type": "choice", "knowledgeId": "authorization",
+      "prompt": "印刷アプリを使うとき、OAuth 2.0の役割に当てはまるものはどれですか？",
+      "choices": [
+        { "id": "identity", "text": "利用者本人の確認方法を定める" }, { "id": "delegate", "text": "印刷アプリに写真の読み取り権限を与える" },
+        { "id": "backup", "text": "写真を自動でバックアップする" }, { "id": "encryption", "text": "保存した写真を暗号化する" }
+      ],
+      "correctChoiceId": "delegate", "explanation": "OAuth 2.0は、アプリに与えるアクセス範囲を扱う認可の枠組みです。"
+    },
+    {
+      "id": "photo-owner", "type": "choice", "knowledgeId": "owner",
+      "prompt": "美咲さんが自分の写真へのアクセスを印刷アプリに許可しました。美咲さんの役割は何ですか？",
+      "choices": [
+        { "id": "client", "text": "クライアント" }, { "id": "owner", "text": "リソース所有者" },
+        { "id": "issuer", "text": "認可サーバー" }, { "id": "resource", "text": "リソースサーバー" }
+      ],
+      "correctChoiceId": "owner", "explanation": "データへのアクセスを許可できる人や主体がリソース所有者です。"
+    },
+    {
+      "id": "print-client", "type": "fill", "knowledgeId": "client",
+      "prompt": "許可を得て写真の取得を要求する印刷アプリは、OAuth 2.0では{{role}}です。",
+      "blanks": [{ "id": "role", "acceptedAnswers": ["クライアント", "client", "Client"] }],
+      "explanation": "許可を使ってデータにアクセスするアプリがクライアントです。"
+    },
+    {
+      "id": "token-issuer", "type": "choice", "knowledgeId": "issuer",
+      "prompt": "美咲さんの許可を確認し、印刷アプリにアクセストークンを発行する役割はどれですか？",
+      "choices": [
+        { "id": "issuer", "text": "認可サーバー" }, { "id": "owner", "text": "リソース所有者" },
+        { "id": "client", "text": "クライアント" }, { "id": "resource", "text": "リソースサーバー" }
+      ],
+      "correctChoiceId": "issuer", "explanation": "アクセストークンを発行するのは認可サーバーです。データの提供はリソースサーバーが担当します。"
+    },
+    {
+      "id": "photo-order", "type": "order", "knowledgeId": "resource", "relatedKnowledgeIds": ["issuer", "client"],
+      "prompt": "トークンの発行から写真が返るまでを、起きる順に並べてください。",
+      "items": [
+        { "id": "return", "text": "写真APIがトークンと権限を確認して写真を返す" },
+        { "id": "issue", "text": "認可サーバーが印刷アプリにトークンを発行する" },
+        { "id": "present", "text": "印刷アプリがトークンを添えて写真を要求する" }
+      ],
+      "correctOrder": ["issue", "present", "return"], "explanation": "印刷アプリがトークンを受け取り、リソースサーバーに提示します。有効性と許可範囲を確認してから写真が返ります。"
+    },
+    {
+      "id": "review-owner", "type": "choice", "knowledgeId": "owner", "relatedKnowledgeIds": ["authorization"],
+      "prompt": "カレンダー連携で、予定へのアクセスを許可する主体の役割はどれですか？",
+      "choices": [
+        { "id": "issuer", "text": "認可サーバー" }, { "id": "owner", "text": "リソース所有者" },
+        { "id": "client", "text": "クライアント" }, { "id": "resource", "text": "リソースサーバー" }
+      ],
+      "correctChoiceId": "owner", "explanation": "扱うデータが写真から予定に変わっても、アクセスを許可できる主体はリソース所有者です。"
+    },
+    {
+      "id": "review-denied", "type": "fill", "knowledgeId": "authorization", "relatedKnowledgeIds": ["authentication"],
+      "prompt": "会員本人と分かったものの、予定の削除を許可しませんでした。削除の可否を決めた処理は{{term}}です。",
+      "blanks": [{ "id": "term", "acceptedAnswers": ["認可", "authorization", "Authorization"] }],
+      "explanation": "誰かを判定するのは認証で、削除できるかを判定するのは認可です。"
+    },
+    {
+      "id": "review-resource", "type": "choice", "knowledgeId": "resource", "relatedKnowledgeIds": ["client"],
+      "prompt": "予定を要求するアプリに、トークンを確認して予定を返すAPIの役割はどれですか？",
+      "choices": [
+        { "id": "client", "text": "クライアント" }, { "id": "owner", "text": "リソース所有者" },
+        { "id": "resource", "text": "リソースサーバー" }, { "id": "issuer", "text": "認可サーバー" }
+      ],
+      "correctChoiceId": "resource", "explanation": "データを保護し、許可された範囲で返すAPIはリソースサーバーです。"
+    },
+    {
+      "id": "review-issuer", "type": "choice", "knowledgeId": "issuer", "relatedKnowledgeIds": ["resource"],
+      "prompt": "予定の連携に使うトークンを発行する役割はどれですか？",
+      "choices": [
+        { "id": "resource", "text": "リソースサーバー" }, { "id": "client", "text": "クライアント" },
+        { "id": "owner", "text": "リソース所有者" }, { "id": "issuer", "text": "認可サーバー" }
+      ],
+      "correctChoiceId": "issuer", "explanation": "認可サーバーがトークンを発行し、リソースサーバーがトークンを受け取ってデータへのアクセスを判断します。"
+    }
+  ],
+  "stages": [
+    {
+      "id": "authentication-authorization", "kind": "lesson", "title": "認証と認可の違い",
+      "objective": "本人確認と、何をしてよいかの判断を見分ける。", "estimatedMinutes": 4, "requires": [],
+      "steps": [
+        { "type": "explanation", "example": "美咲さんはパスキーで写真サービスにログインします。サービスは最初に何を確かめるのでしょうか。", "diagramId": "login-flow", "term": "認証", "text": "名乗っているアカウントの本人かを確かめることです。", "keyPoint": "認証で答えるのは「誰か」です。" },
+        { "type": "question", "questionId": "identity" },
+        { "type": "explanation", "example": "写真は見られても、削除できるとは限りません。", "comparison": [{ "label": "閲覧権限のみ", "text": "写真を見ることができる" }, { "label": "削除権限あり", "text": "写真を削除できる" }], "term": "認可", "text": "利用者やアプリに、どの操作を許すか決めることです。" },
+        { "type": "question", "questionId": "permission" },
+        { "type": "explanation", "example": "美咲さんはログイン後、写真の削除ボタンを押しましたが拒否されました。", "comparison": [{ "label": "本人確認", "text": "美咲さんだと確認できた" }, { "label": "削除の許可", "text": "削除の権限はなかった" }], "term": "認証と認可", "text": "本人確認の結果と、操作を許すかの結果は別々です。" },
+        { "type": "question", "questionId": "edit-denied" },
+        { "type": "explanation", "example": "印刷アプリには、写真の読み取りだけを許可したいとします。", "diagramId": "consent-flow", "term": "OAuth 2.0", "text": "別のアプリにデータへの限定的なアクセス権を与える枠組みです。", "keyPoint": "写真の読み取りを許可しても、削除まで許可する必要はありません。" },
+        { "type": "question", "questionId": "purpose" }
+      ]
+    },
+    {
+      "id": "oauth-roles", "kind": "lesson", "title": "OAuth 2.0の登場人物と役割",
+      "objective": "写真の例で、許可、要求、発行、提供を担う役割を分ける。", "estimatedMinutes": 4,
+      "requires": ["authentication-authorization"],
+      "steps": [
+        { "type": "explanation", "example": "美咲さんは、印刷アプリが自分の写真を読んでよいか決められます。", "term": "リソース所有者", "text": "保護されたデータへのアクセスを許可できる主体です。" },
+        { "type": "question", "questionId": "photo-owner" },
+        { "type": "explanation", "example": "印刷アプリは、印刷する写真を写真サービスに要求します。", "term": "クライアント", "text": "許可に基づいて保護されたデータへのアクセスを要求するアプリです。" },
+        { "type": "question", "questionId": "print-client" },
+        { "type": "explanation", "example": "美咲さんが許可した後、印刷アプリは読み取り用のトークンを受け取ります。", "diagramId": "consent-flow", "term": "認可サーバー", "text": "許可を確認し、クライアントにアクセストークンを発行する役割です。" },
+        { "type": "question", "questionId": "token-issuer" },
+        { "type": "explanation", "example": "印刷アプリがトークンを持って写真APIを呼び出しました。", "diagramId": "photo-flow", "term": "リソースサーバー", "text": "トークンと許可された範囲を確認し、保護されたデータを提供します。", "keyPoint": "トークンを発行する役割と、データを返す役割を区別しましょう。" },
+        { "type": "question", "questionId": "photo-order" }
+      ]
+    },
+    {
+      "id": "mixed-review", "kind": "courseReview", "title": "復習 · カレンダー連携",
+      "objective": "学んだ認可と役割の区別を、別の場面に当てはめる。", "estimatedMinutes": 4,
+      "requires": ["oauth-roles"],
+      "steps": [
+        { "type": "explanation", "example": "予定を整理するアプリに、カレンダーの閲覧だけを許可します。", "text": "写真の例と同じように、許可する人、要求するアプリ、データを提供するサービスを考えましょう。" },
+        { "type": "question", "questionId": "review-owner" },
+        { "type": "question", "questionId": "review-denied" },
+        { "type": "question", "questionId": "review-resource" },
+        { "type": "question", "questionId": "review-issuer" }
+      ]
+    },
+    {
+      "id": "ipa-2023", "kind": "exam", "title": "過去問 · 外部サービス連携",
+      "objective": "公式問題の図3・図4から、サービスごとの役割を判断する。", "estimatedMinutes": 10,
+      "requires": ["mixed-review"],
+      "source": {
+        "year": "令和5年度", "term": "春期", "examName": "情報処理安全確保支援士試験", "section": "午後Ⅱ",
+        "questionNumber": 2, "adaptation": "adapted",
+        "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm2_qs.pdf"
+      },
+      "reading": { "mode": "external" },
+      "prompts": [
+        {
+          "id": "roles-app", "knowledgeIds": ["client", "issuer", "resource"],
+          "text": "設問3(1)をもとにした練習です。図3・図4を読み、m、n、oに入るサービス名と、それぞれの役割を説明してください。",
+          "modelAnswer": "mは新日記サービスで、サービスTに投稿するクライアントです。nはサービスTの認可サーバーで、アクセストークンを発行します。oはサービスTのリソースサーバーで、投稿を受け付けます。",
+          "rubric": [
+            { "id": "m", "text": "mを新日記サービスとし、投稿を要求するクライアントだと説明できた。" },
+            { "id": "n", "text": "nをサービスTとし、トークンを発行する認可サーバーだと説明できた。" },
+            { "id": "o", "text": "oをサービスTとし、投稿を受け付けるリソースサーバーだと説明できた。" }
+          ]
+        }
+      ]
+    }
+  ]
+}
