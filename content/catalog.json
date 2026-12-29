@@ -1,3 +1,4 @@
 [
-  { "id": "oauth-basics", "contentVersion": 1, "path": "oauth-basics.json" }
+  { "id": "oauth-basics", "contentVersion": 1, "path": "oauth-basics.json" },
+  { "id": "sc-r7a-q3-misaki-sato-reader", "contentVersion": 1, "path": "sc-r7a-q3-misaki-sato-reader.json" }
 ]
